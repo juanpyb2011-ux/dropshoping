@@ -4,80 +4,20 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>NOVA STORE</title>
+
+  <!-- MercadoPago SDK -->
+  <script src="https://sdk.mercadopago.com/js/v2"></script>
+
   <style>
-    body {
-      margin: 0;
-      font-family: Arial, sans-serif;
-      background: #f5f5f5;
-    }
-    header {
-      background: #111;
-      color: white;
-      padding: 20px;
-      text-align: center;
-      font-size: 24px;
-      letter-spacing: 2px;
-    }
-    .hero {
-      text-align: center;
-      padding: 60px 20px;
-      background: linear-gradient(to right, #111, #333);
-      color: white;
-    }
-    .hero h1 {
-      font-size: 40px;
-    }
-    .hero p {
-      font-size: 18px;
-      margin: 20px 0;
-    }
-    .btn {
-      background: #fff;
-      color: #111;
-      padding: 12px 25px;
-      text-decoration: none;
-      border-radius: 5px;
-      font-weight: bold;
-    }
-    .products {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-      gap: 20px;
-      padding: 40px;
-    }
-    .product {
-      background: white;
-      padding: 20px;
-      border-radius: 10px;
-      text-align: center;
-      box-shadow: 0 5px 15px rgba(0,0,0,0.1);
-    }
-    .product img {
-      width: 100%;
-      border-radius: 10px;
-    }
-    .product h3 {
-      margin: 15px 0;
-    }
-    .product p {
-      color: #666;
-    }
-    .product button {
-      margin-top: 10px;
-      padding: 10px 20px;
-      border: none;
-      background: #111;
-      color: white;
-      border-radius: 5px;
-      cursor: pointer;
-    }
-    footer {
-      background: #111;
-      color: white;
-      text-align: center;
-      padding: 20px;
-      margin-top: 30px;
-    }
+    body { margin:0; font-family: Arial; background:#f5f5f5; }
+    header { background:#111; color:#fff; padding:20px; text-align:center; }
+    .hero { text-align:center; padding:40px; background:#222; color:#fff; }
+    .products { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:20px; padding:20px; }
+    .product { background:#fff; padding:20px; border-radius:10px; text-align:center; box-shadow:0 5px 10px rgba(0,0,0,0.1); }
+    .product img { width:100%; border-radius:10px; }
+    button { padding:10px 15px; background:#111; color:#fff; border:none; cursor:pointer; border-radius:5px; }
+    #cart { position:fixed; top:0; right:0; width:300px; height:100%; background:#fff; box-shadow:-2px 0 10px rgba(0,0,0,0.2); padding:20px; overflow:auto; }
+    input { width:100%; padding:8px; margin:5px 0; }
   </style>
 </head>
 <body>
@@ -88,36 +28,115 @@
 
 <section class="hero">
   <h1>Innovación que mejora tu vida</h1>
-  <p>Descubre productos únicos que están cambiando el día a día</p>
-  <a href="#productos" class="btn">Comprar ahora</a>
 </section>
 
-<section id="productos" class="products">
+<section class="products">
   <div class="product">
-    <img src="https://via.placeholder.com/300" alt="Producto 1">
+    <img src="https://via.placeholder.com/300">
     <h3>Smart Posture Trainer</h3>
-    <p>Mejora tu postura en 14 días</p>
-    <button>Comprar</button>
+    <p>$29.99</p>
+    <button onclick="addToCart('Smart Posture Trainer',29.99)">Agregar</button>
   </div>
 
   <div class="product">
-    <img src="https://via.placeholder.com/300" alt="Producto 2">
+    <img src="https://via.placeholder.com/300">
     <h3>Mini Aire Portátil</h3>
-    <p>Refresca tu espacio en segundos</p>
-    <button>Comprar</button>
-  </div>
-
-  <div class="product">
-    <img src="https://via.placeholder.com/300" alt="Producto 3">
-    <h3>Juguete Inteligente para Mascotas</h3>
-    <p>Mantén a tu mascota entretenida</p>
-    <button>Comprar</button>
+    <p>$39.99</p>
+    <button onclick="addToCart('Mini Aire Portátil',39.99)">Agregar</button>
   </div>
 </section>
 
-<footer>
-  © 2026 NOVA STORE - Todos los derechos reservados
-</footer>
+<div id="cart">
+  <h2>Carrito</h2>
+  <ul id="cart-items"></ul>
+  <p>Total: $<span id="total">0</span></p>
+
+  <h3>Pago con tarjeta</h3>
+
+  <form id="form-checkout">
+    <input type="text" id="cardNumber" placeholder="Número de tarjeta" required />
+    <input type="text" id="expirationDate" placeholder="MM/YY" required />
+    <input type="text" id="securityCode" placeholder="CVV" required />
+    <input type="text" id="cardholderName" placeholder="Nombre" required />
+    <input type="email" id="email" placeholder="Correo" required />
+    <button type="submit">Pagar ahora</button>
+  </form>
+</div>
+
+<script>
+let cart = [];
+
+function addToCart(name, price) {
+  cart.push({name, price});
+  renderCart();
+}
+
+function renderCart() {
+  let list = document.getElementById('cart-items');
+  let total = 0;
+  list.innerHTML = '';
+  cart.forEach(item => {
+    total += item.price;
+    let li = document.createElement('li');
+    li.textContent = item.name + ' - $' + item.price;
+    list.appendChild(li);
+  });
+  document.getElementById('total').textContent = total.toFixed(2);
+}
+
+// 🔥 CONFIGURA TU PUBLIC KEY AQUÍ
+const mp = new MercadoPago('TU_PUBLIC_KEY');
+
+// Pago
+
+document.getElementById('form-checkout').addEventListener('submit', async (e) => {
+  e.preventDefault();
+
+  if(cart.length === 0){
+    alert('Agrega productos al carrito');
+    return;
+  }
+
+  const total = cart.reduce((sum, item) => sum + item.price, 0);
+
+  const cardData = {
+    cardNumber: document.getElementById('cardNumber').value,
+    expirationDate: document.getElementById('expirationDate').value,
+    securityCode: document.getElementById('securityCode').value,
+    cardholderName: document.getElementById('cardholderName').value
+  };
+
+  try {
+    const token = await mp.createCardToken(cardData);
+
+    const response = await fetch('http://localhost:3000/pagar', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        token: token.id,
+        amount: total,
+        installments: 1,
+        paymentMethodId: token.payment_method_id,
+        email: document.getElementById('email').value
+      })
+    });
+
+    const result = await response.json();
+
+    if(result.status === 'approved'){
+      alert('Pago aprobado ✅');
+      cart = [];
+      renderCart();
+    } else {
+      alert('Pago rechazado ❌');
+    }
+
+  } catch (error) {
+    console.error(error);
+    alert('Error en el pago');
+  }
+});
+</script>
 
 </body>
 </html>
