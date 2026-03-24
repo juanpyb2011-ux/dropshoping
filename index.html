@@ -4,20 +4,26 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>NOVA STORE</title>
-
-  <!-- MercadoPago SDK -->
-  <script src="https://sdk.mercadopago.com/js/v2"></script>
-
   <style>
     body { margin:0; font-family: Arial; background:#f5f5f5; }
-    header { background:#111; color:#fff; padding:20px; text-align:center; }
-    .hero { text-align:center; padding:40px; background:#222; color:#fff; }
+    header { background:#111; color:#fff; padding:20px; text-align:center; font-size:24px; }
+    .hero { text-align:center; padding:50px; background:#222; color:#fff; }
+    .hero h1 { font-size:36px; }
     .products { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:20px; padding:20px; }
     .product { background:#fff; padding:20px; border-radius:10px; text-align:center; box-shadow:0 5px 10px rgba(0,0,0,0.1); }
     .product img { width:100%; border-radius:10px; }
-    button { padding:10px 15px; background:#111; color:#fff; border:none; cursor:pointer; border-radius:5px; }
-    #cart { position:fixed; top:0; right:0; width:300px; height:100%; background:#fff; box-shadow:-2px 0 10px rgba(0,0,0,0.2); padding:20px; overflow:auto; }
-    input { width:100%; padding:8px; margin:5px 0; }
+    .product h3 { margin:10px 0; }
+    .btn {
+      display:inline-block;
+      margin-top:10px;
+      padding:12px 20px;
+      background:#25D366;
+      color:#fff;
+      text-decoration:none;
+      border-radius:5px;
+      font-weight:bold;
+    }
+    footer { background:#111; color:#fff; text-align:center; padding:20px; }
   </style>
 </head>
 <body>
@@ -27,116 +33,44 @@
 </header>
 
 <section class="hero">
-  <h1>Innovación que mejora tu vida</h1>
+  <h1>Productos innovadores para tu vida</h1>
+  <p>Compra fácil y rápido desde WhatsApp</p>
 </section>
 
 <section class="products">
+
   <div class="product">
     <img src="https://via.placeholder.com/300">
     <h3>Smart Posture Trainer</h3>
-    <p>$29.99</p>
-    <button onclick="addToCart('Smart Posture Trainer',29.99)">Agregar</button>
+    <p>$599 MXN</p>
+    <a class="btn" href="https://wa.me/5212224290839?text=Hola,%20quiero%20comprar%20el%20Smart%20Posture%20Trainer" target="_blank">
+      Pedir por WhatsApp
+    </a>
   </div>
 
   <div class="product">
     <img src="https://via.placeholder.com/300">
     <h3>Mini Aire Portátil</h3>
-    <p>$39.99</p>
-    <button onclick="addToCart('Mini Aire Portátil',39.99)">Agregar</button>
+    <p>$799 MXN</p>
+    <a class="btn" href="https://wa.me/5212224290839?text=Hola,%20quiero%20comprar%20el%20Mini%20Aire%20Portátil" target="_blank">
+      Pedir por WhatsApp
+    </a>
   </div>
+
+  <div class="product">
+    <img src="https://via.placeholder.com/300">
+    <h3>Juguete Inteligente Mascotas</h3>
+    <p>$499 MXN</p>
+    <a class="btn" href="https://wa.me/5212224290839?text=Hola,%20quiero%20comprar%20el%20Juguete%20para%20mascotas" target="_blank">
+      Pedir por WhatsApp
+    </a>
+  </div>
+
 </section>
 
-<div id="cart">
-  <h2>Carrito</h2>
-  <ul id="cart-items"></ul>
-  <p>Total: $<span id="total">0</span></p>
-
-  <h3>Pago con tarjeta</h3>
-
-  <form id="form-checkout">
-    <input type="text" id="cardNumber" placeholder="Número de tarjeta" required />
-    <input type="text" id="expirationDate" placeholder="MM/YY" required />
-    <input type="text" id="securityCode" placeholder="CVV" required />
-    <input type="text" id="cardholderName" placeholder="Nombre" required />
-    <input type="email" id="email" placeholder="Correo" required />
-    <button type="submit">Pagar ahora</button>
-  </form>
-</div>
-
-<script>
-let cart = [];
-
-function addToCart(name, price) {
-  cart.push({name, price});
-  renderCart();
-}
-
-function renderCart() {
-  let list = document.getElementById('cart-items');
-  let total = 0;
-  list.innerHTML = '';
-  cart.forEach(item => {
-    total += item.price;
-    let li = document.createElement('li');
-    li.textContent = item.name + ' - $' + item.price;
-    list.appendChild(li);
-  });
-  document.getElementById('total').textContent = total.toFixed(2);
-}
-
-// 🔥 CONFIGURA TU PUBLIC KEY AQUÍ
-const mp = new MercadoPago('TU_PUBLIC_KEY');
-
-// Pago
-
-document.getElementById('form-checkout').addEventListener('submit', async (e) => {
-  e.preventDefault();
-
-  if(cart.length === 0){
-    alert('Agrega productos al carrito');
-    return;
-  }
-
-  const total = cart.reduce((sum, item) => sum + item.price, 0);
-
-  const cardData = {
-    cardNumber: document.getElementById('cardNumber').value,
-    expirationDate: document.getElementById('expirationDate').value,
-    securityCode: document.getElementById('securityCode').value,
-    cardholderName: document.getElementById('cardholderName').value
-  };
-
-  try {
-    const token = await mp.createCardToken(cardData);
-
-    const response = await fetch('http://localhost:3000/pagar', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        token: token.id,
-        amount: total,
-        installments: 1,
-        paymentMethodId: token.payment_method_id,
-        email: document.getElementById('email').value
-      })
-    });
-
-    const result = await response.json();
-
-    if(result.status === 'approved'){
-      alert('Pago aprobado ✅');
-      cart = [];
-      renderCart();
-    } else {
-      alert('Pago rechazado ❌');
-    }
-
-  } catch (error) {
-    console.error(error);
-    alert('Error en el pago');
-  }
-});
-</script>
+<footer>
+  © 2026 NOVA STORE - Todos los derechos reservados
+</footer>
 
 </body>
 </html>
